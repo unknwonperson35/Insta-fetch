@@ -7,30 +7,23 @@ function formatDuration(seconds) {
     return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
+const METHOD_LABELS = {
+    ytdlp: 'yt-dlp',
+    meta: 'Meta',
+    graphql: 'GraphQL',
+};
+
 export default function ResultCard({ result, onReset }) {
-    const { title, thumbnail, download_url, duration, uploader } = result;
+    const { title, thumbnail, download_url, duration, uploader, method } = result;
     const [downloading, setDownloading] = useState(false);
 
-    const handleDownload = async () => {
+    // Open directly in new tab — avoids CORS restrictions on Instagram CDN.
+    // The browser's native save dialog handles the actual file save.
+    const handleDownload = () => {
         setDownloading(true);
-        try {
-            const response = await fetch(download_url);
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "instagram-media.mp4";
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(url);
-        } catch (error) {
-            console.error("Blob download failed, falling back to new tab", error);
-            window.open(download_url, '_blank', 'noopener,noreferrer');
-        } finally {
-            setDownloading(false);
-        }
+        window.open(download_url, '_blank', 'noopener,noreferrer');
+        // Brief delay so the button feedback is visible
+        setTimeout(() => setDownloading(false), 1200);
     };
 
     return (
@@ -72,9 +65,16 @@ export default function ResultCard({ result, onReset }) {
                             </h3>
                         </div>
 
-                        {/* File Format Badge */}
-                        <div className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-[10px] font-semibold text-purple-300 tracking-widest uppercase">
-                            MP4
+                        {/* Badges: File Format + Method */}
+                        <div className="flex flex-col items-end gap-1.5">
+                            <div className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-[10px] font-semibold text-purple-300 tracking-widest uppercase">
+                                MP4
+                            </div>
+                            {method && (
+                                <div className="px-2.5 py-1 rounded-md bg-green-500/10 border border-green-500/20 text-[10px] font-semibold text-green-400 tracking-widest uppercase">
+                                    {METHOD_LABELS[method] || method}
+                                </div>
+                            )}
                         </div>
                     </div>
 
@@ -147,8 +147,8 @@ function CopyButton({ url }) {
         <button
             onClick={handleCopy}
             className={`w-[60px] flex items-center justify-center rounded-xl border transition-all duration-300 active:scale-95 ${copied
-                    ? 'bg-purple-500/20 text-purple-300 border-purple-500/30'
-                    : 'bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white border-white/5 hover:border-white/10'
+                ? 'bg-purple-500/20 text-purple-300 border-purple-500/30'
+                : 'bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white border-white/5 hover:border-white/10'
                 }`}
             title="Copy Links"
         >

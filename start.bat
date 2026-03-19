@@ -6,7 +6,7 @@ echo Starting InstaFetch...
 echo.
 
 echo [1/2] Starting backend on port 5000...
-start "InstaFetch Backend" cmd /k "cd /d d:\Projects\Instagram\backend && %NODE% server.js"
+start "InstaFetch Backend" cmd /k "cd /d d:\Projects\Instagram\backend && %NODE% index.js"
 
 timeout /t 2 /nobreak > nul
 
