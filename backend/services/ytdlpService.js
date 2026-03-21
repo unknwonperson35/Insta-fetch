@@ -11,18 +11,18 @@ function findYtDlp() {
     const youtubedl = require("yt-dlp-exec");
 
     async function downloadData(url) {
-      try {
-        const result = await youtubedl(url, {
-          dumpSingleJson: true
-        });
-    
-        console.log(result);
-        return result;
-    
-      } catch (error) {
-        console.error("yt-dlp error:", error);
-        throw error;
-      }
+        try {
+            const result = await youtubedl(url, {
+                dumpSingleJson: true
+            });
+
+            console.log(result);
+            return result;
+
+        } catch (error) {
+            console.error("yt-dlp error:", error);
+            throw error;
+        }
     }
 
     console.log('[ytdlp] binary not found in known paths, falling back to PATH lookup: yt-dlp');
@@ -45,7 +45,7 @@ const hasCookies = () => fs.existsSync(COOKIES_PATH);
 function runYtdlp(url, extraArgs = [], timeoutMs = 5000) {
     return new Promise((resolve, reject) => {
         const args = [
-            '-g',
+            '-j',
             '-f', 'best',
             '--no-playlist',
             '--no-warnings',
@@ -90,10 +90,31 @@ function runYtdlp(url, extraArgs = [], timeoutMs = 5000) {
             const stderr = Buffer.concat(stderrChunks).toString('utf8').trim();
 
             if (stdout) {
-                const firstLine = stdout.split('\n')[0].trim();
-                if (firstLine.startsWith('http')) {
-                    console.log(`[ytdlp] got URL (${firstLine.length} chars), exit code: ${code}`);
-                    return resolve({ download_url: firstLine, method_used: 'ytdlp' });
+                try {
+                    const info = JSON.parse(stdout);
+                    let download_url = info.url;
+
+                    // Prefer direct mp4 format if available in formats array
+                    if (info.formats && Array.isArray(info.formats)) {
+                        const mp4Formats = info.formats.filter(f =>
+                            f.ext === 'mp4' &&
+                            f.vcodec !== 'none' &&
+                            f.protocol && (f.protocol.startsWith('http'))
+                        ).sort((a, b) => (b.height || 0) - (a.height || 0));
+
+                        if (mp4Formats.length > 0) {
+                            // Prefer formats with audio if possible
+                            const withAudio = mp4Formats.find(f => f.acodec !== 'none');
+                            download_url = withAudio ? withAudio.url : mp4Formats[0].url;
+                        }
+                    }
+
+                    if (download_url && download_url.startsWith('http')) {
+                        console.log(`[ytdlp] extracted URL (${download_url.length} chars)`);
+                        return resolve({ download_url, method_used: 'ytdlp' });
+                    }
+                } catch (e) {
+                    console.error(`[ytdlp] failed to parse JSON: ${e.message}`);
                 }
             }
 
