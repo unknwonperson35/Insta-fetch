@@ -8,20 +8,21 @@ const { getNextProxy, markFailed, toYtdlpArg } = require('../utils/proxyManager'
 function findYtDlp() {
     if (process.env.YTDLP_PATH) return process.env.YTDLP_PATH;
 
-    const candidates = [
-        'C:\\Users\\abhid\\AppData\\Local\\Programs\\Python\\Python313\\Scripts\\yt-dlp.exe',
-        'C:\\Users\\abhid\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\yt-dlp.exe',
-        'C:\\Users\\abhid\\AppData\\Local\\Programs\\Python\\Python311\\Scripts\\yt-dlp.exe',
-        'C:\\Users\\abhid\\AppData\\Local\\Programs\\Python\\Python310\\Scripts\\yt-dlp.exe',
-        'C:\\Python313\\Scripts\\yt-dlp.exe',
-        'C:\\ProgramData\\pip\\Scripts\\yt-dlp.exe',
-    ];
+    const youtubedl = require("yt-dlp-exec");
 
-    for (const p of candidates) {
-        if (fs.existsSync(p)) {
-            console.log(`[ytdlp] binary found at: ${p}`);
-            return p;
-        }
+    async function downloadData(url) {
+      try {
+        const result = await youtubedl(url, {
+          dumpSingleJson: true
+        });
+    
+        console.log(result);
+        return result;
+    
+      } catch (error) {
+        console.error("yt-dlp error:", error);
+        throw error;
+      }
     }
 
     console.log('[ytdlp] binary not found in known paths, falling back to PATH lookup: yt-dlp');
